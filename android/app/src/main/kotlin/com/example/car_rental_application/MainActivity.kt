@@ -1,4 +1,4 @@
-package com.example.car_rental_application
+package com.ajal.luxride
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -18,7 +18,14 @@ class SocialRow extends StatelessWidget {
           onTap: () async {
             final authVM =
                 Provider.of<AuthViewModel>(context, listen: false);
-            await authVM.loginWithGoogle();
+            final success = await authVM.loginWithGoogle();
+            if (!success && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(authVM.errorMessage ?? 'Google login failed'),
+                ),
+              );
+            }
           },
         ),
 

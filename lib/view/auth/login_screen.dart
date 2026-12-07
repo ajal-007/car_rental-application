@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../view_model/auth_view_model.dart';
 import '../../../core/constants/app_colors.dart';
@@ -21,6 +23,29 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController passwordController = TextEditingController();
 
   bool hidePassword = true;
+  bool _isEmailAuthInProgress = false;
+  bool _didNavigateHome = false;
+  StreamSubscription<AuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = context.read<AuthViewModel>().listenToOAuthSignIn(
+      canHandle: () =>
+          mounted &&
+          !_didNavigateHome &&
+          !_isEmailAuthInProgress &&
+          ModalRoute.of(context)?.isCurrent == true,
+      onSignedIn: () {
+        _didNavigateHome = true;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.home,
+          (route) => false,
+        );
+      },
+    );
+  }
 
   void _login(BuildContext context) async {
     final email = emailController.text.trim();
@@ -33,12 +58,15 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    _isEmailAuthInProgress = true;
     final authVM = Provider.of<AuthViewModel>(context, listen: false);
     final success = await authVM.login(email, password);
+    _isEmailAuthInProgress = false;
 
     if (!context.mounted) return;
 
     if (success) {
+      _didNavigateHome = true;
       Navigator.pushReplacementNamed(context, AppRoutes.home);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -49,6 +77,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();

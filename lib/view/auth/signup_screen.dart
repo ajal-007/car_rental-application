@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../view_model/auth_view_model.dart';
 import '../../../core/constants/app_colors.dart';
@@ -24,6 +26,29 @@ class _SignupScreenState extends State<SignupScreen> {
 
   bool hidePassword = true;
   bool hideConfirmPassword = true;
+  bool _isEmailAuthInProgress = false;
+  bool _didNavigateHome = false;
+  StreamSubscription<AuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = context.read<AuthViewModel>().listenToOAuthSignIn(
+      canHandle: () =>
+          mounted &&
+          !_didNavigateHome &&
+          !_isEmailAuthInProgress &&
+          ModalRoute.of(context)?.isCurrent == true,
+      onSignedIn: () {
+        _didNavigateHome = true;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.home,
+          (route) => false,
+        );
+      },
+    );
+  }
 
   void showMessage(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -58,8 +83,10 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
+    _isEmailAuthInProgress = true;
     final authVM = Provider.of<AuthViewModel>(context, listen: false);
     final success = await authVM.signup(name, email, password);
+    _isEmailAuthInProgress = false;
 
     if (!context.mounted) return;
 
@@ -68,6 +95,7 @@ class _SignupScreenState extends State<SignupScreen> {
         showMessage("Account created! Please confirm your email, then login.");
         Navigator.pop(context);
       } else {
+        _didNavigateHome = true;
         showMessage("Signup successful ✅");
         Navigator.pushReplacementNamed(context, AppRoutes.home);
       }
@@ -78,6 +106,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     nameController.dispose();
     emailController.dispose();
     passwordController.dispose();

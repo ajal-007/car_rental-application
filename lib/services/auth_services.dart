@@ -30,11 +30,13 @@ class AuthService {
   }
 
   //  LOGIN WITH GOOGLE
-  Future<void> signInWithGoogle() async {
-    await supabase.auth.signInWithOAuth(
+  Future<bool> signInWithGoogle() async {
+    return await supabase.auth.signInWithOAuth(
       OAuthProvider.google,
-      // For Web, this must match your Supabase "Redirect URL" exactly.
-      redirectTo: kIsWeb ? 'http://localhost:58645/' : 'io.supabase.flutter://login-callback',
+      // For Web, use the active origin; for mobile, use the registered deep link.
+      redirectTo: kIsWeb
+          ? Uri.base.origin
+          : 'io.supabase.flutter://login-callback',
     );
   }
 

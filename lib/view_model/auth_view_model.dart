@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/auth_services.dart';
@@ -141,13 +142,47 @@ class AuthViewModel with ChangeNotifier {
     }
   }
 
-  Future<void> loginWithGoogle() async {
+  Future<bool> loginWithGoogle() async {
     try {
-      await Supabase.instance.client.auth.signInWithOAuth(
-        OAuthProvider.google,
-      );
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
+
+      final launched = await _authService.signInWithGoogle();
+      if (!launched) {
+        errorMessage = 'Could not launch Google sign-in';
+      }
+      return launched;
+    } on AuthException catch (e) {
+      errorMessage = e.message;
+      debugPrint('GOOGLE LOGIN ERROR: ${e.message}');
+      return false;
     } catch (e) {
+      errorMessage = e.toString();
       debugPrint('GOOGLE LOGIN ERROR: $e');
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
     }
+  }
+
+  /// Listens for OAuth sign-in completion (e.g., mobile deep-link redirect)
+  /// and invokes [onSignedIn] after hydrating user metadata.
+  StreamSubscription<AuthState> listenToOAuthSignIn({
+    required bool Function() canHandle,
+    required VoidCallback onSignedIn,
+  }) {
+    var handled = false;
+    return Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+      if (handled || !canHandle()) return;
+      if (data.event == AuthChangeEvent.signedIn && data.session != null) {
+        handled = true;
+        await getUser();
+        if (canHandle()) {
+          onSignedIn();
+        }
+      }
+    });
   }
 }

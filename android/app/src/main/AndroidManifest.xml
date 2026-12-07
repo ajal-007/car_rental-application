@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.example.car_rental_application">
-
+    package="com.ajal.luxride">
+<uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="car_rental_application"
+        android:label="LuxRide"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
